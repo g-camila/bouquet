@@ -1,10 +1,7 @@
 const DEFAULTS = {
     cantidadFlores: 7,
-    velocidad: 0.25,
     orientacion: [0.5, 0.52],
     colorTallo: "#5e9c42",
-    colorPapel: "#f4e6d8",
-    colorCinta: "#d6456b",
     colorBrillo: "#ffffff",
     colorFondo1: "#1d132b",
     colorFondo2: "#090611",
@@ -17,6 +14,7 @@ const DEFAULTS = {
             surcos: 0.65,
             colorBase: "#ffe4ec",
             colorPunta: "#ff2e7e",
+            colorCentro: "#7fb83b",
             cantidadColor1: 0.7,
             cantidadColor2: 0.7,
             cantidadColor3: 0.45,
@@ -34,6 +32,7 @@ const DEFAULTS = {
             surcos: 0.55,
             colorBase: "#f5e8ff",
             colorPunta: "#9b5de5",
+            colorCentro: "#a7d46f",
             cantidadColor1: 0.65,
             cantidadColor2: 0.75,
             cantidadColor3: 0.4,
@@ -51,6 +50,7 @@ const DEFAULTS = {
             surcos: 0.5,
             colorBase: "#fff3d6",
             colorPunta: "#ff7b54",
+            colorCentro: "#8ecae6",
             cantidadColor1: 0.6,
             cantidadColor2: 0.68,
             cantidadColor3: 0.35,
@@ -86,14 +86,13 @@ const TYPE_FLOAT_KEYS = [
 const TYPE_COLOR_KEYS = [
     "colorBase",
     "colorPunta",
+    "colorCentro",
     "colorFilamento",
     "colorAntera",
 ];
 
 const GLOBAL_COLOR_KEYS = [
     "colorTallo",
-    "colorPapel",
-    "colorCinta",
     "colorBrillo",
     "colorFondo1",
     "colorFondo2",
@@ -157,29 +156,28 @@ function randomizeType(typeIdx, hueOverride = null) {
 
     const mainHue = hueOverride !== null ? hueOverride : Math.random() * 360;
     const baseHue = mainHue + (Math.random() * 36 - 18);
+    const centerHue = Math.random() < 0.5 ? randRange(75, 130, 1) : mainHue + 160;
 
     target.colorPunta = hslToHex(mainHue, randRange(65, 94, 1), randRange(48, 66, 1));
     target.colorBase = hslToHex(baseHue, randRange(30, 75, 1), randRange(78, 95, 1));
+    target.colorCentro = hslToHex(centerHue, randRange(45, 78, 1), randRange(45, 68, 1));
     target.colorFilamento = hslToHex(baseHue + 15, randRange(25, 60, 1), randRange(82, 96, 1));
     target.colorAntera = hslToHex(randRange(24, 52, 1), randRange(78, 96, 1), randRange(46, 62, 1));
 }
 
 function randomizeBouquet() {
-    // Armonia de 3 tonos para el ramo (analoga o triada suave)
     const baseHue = Math.random() * 360;
     const scheme = Math.random();
     const hues =
         scheme < 0.5
-            ? [baseHue, baseHue + 35, baseHue - 35] // Analogo
-            : [baseHue, baseHue + 145, baseHue + 215]; // Triada suave
+            ? [baseHue, baseHue + 35, baseHue - 35]
+            : [baseHue, baseHue + 145, baseHue + 215];
 
     for (let i = 0; i < 3; i++) {
         randomizeType(i, hues[i]);
     }
 
-    state.colorTallo = hslToHex(randRange(88, 132, 1), randRange(36, 62, 1), randRange(32, 48, 1));
-    state.colorPapel = hslToHex(baseHue + 20, randRange(18, 40, 1), randRange(78, 92, 1));
-    state.colorCinta = hslToHex(baseHue, randRange(58, 86, 1), randRange(42, 60, 1));
+    state.colorTallo = hslToHex(randRange(88, 132, 1), randRange(36, 62, 1), randRange(34, 50, 1));
     state.colorBrillo = hslToHex(baseHue, randRange(15, 45, 1), randRange(90, 99, 1));
 
     const bgHue = baseHue + 180 + (Math.random() * 50 - 25);
@@ -239,11 +237,6 @@ function updateInstanceBadges() {
 }
 
 function syncInputsFromState() {
-    const velInput = document.getElementById("velocidad");
-    const velOutput = document.querySelector('output[data-for="velocidad"]');
-    if (velInput) velInput.value = state.velocidad;
-    if (velOutput) velOutput.textContent = Number(state.velocidad).toFixed(2);
-
     for (const key of GLOBAL_COLOR_KEYS) {
         const input = document.getElementById(key);
         if (input) input.value = state[key];
@@ -270,13 +263,6 @@ function syncInputsFromState() {
 
 function bindUI(canvas) {
     syncInputsFromState();
-
-    const velInput = document.getElementById("velocidad");
-    const velOutput = document.querySelector('output[data-for="velocidad"]');
-    velInput.addEventListener("input", () => {
-        state.velocidad = parseFloat(velInput.value);
-        velOutput.textContent = state.velocidad.toFixed(2);
-    });
 
     for (const key of GLOBAL_COLOR_KEYS) {
         const input = document.getElementById(key);
@@ -438,7 +424,6 @@ async function init() {
         time: gl.getUniformLocation(program, "time"),
         resolution: gl.getUniformLocation(program, "resolution"),
         backbuffer: gl.getUniformLocation(program, "backbuffer"),
-        velocidad: gl.getUniformLocation(program, "velocidad"),
         orientacion: gl.getUniformLocation(program, "orientacion"),
         cantidadFlores: gl.getUniformLocation(program, "cantidadFlores"),
         tipos: [0, 1, 2].map((i) => ({
@@ -447,6 +432,7 @@ async function init() {
             stamen: gl.getUniformLocation(program, `uTipo${i}Stamen`),
             base: gl.getUniformLocation(program, `uTipo${i}Base`),
             punta: gl.getUniformLocation(program, `uTipo${i}Punta`),
+            centro: gl.getUniformLocation(program, `uTipo${i}Centro`),
             filamento: gl.getUniformLocation(program, `uTipo${i}Filamento`),
             antera: gl.getUniformLocation(program, `uTipo${i}Antera`),
         })),
@@ -478,7 +464,6 @@ async function init() {
         gl.uniform1f(uniforms.time, elapsed);
         gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
         gl.uniform1i(uniforms.backbuffer, 0);
-        gl.uniform1f(uniforms.velocidad, state.velocidad);
         gl.uniform2f(uniforms.orientacion, state.orientacion[0], state.orientacion[1]);
         gl.uniform1f(uniforms.cantidadFlores, state.cantidadFlores);
 
@@ -491,11 +476,13 @@ async function init() {
 
             const [br, bg, bb] = hexToRgb(t.colorBase);
             const [pr, pg, pb] = hexToRgb(t.colorPunta);
+            const [cr, cg, cb] = hexToRgb(t.colorCentro);
             const [fr, fg, fb] = hexToRgb(t.colorFilamento);
             const [ar, ag, ab] = hexToRgb(t.colorAntera);
 
             gl.uniform3f(u.base, br, bg, bb);
             gl.uniform3f(u.punta, pr, pg, pb);
+            gl.uniform3f(u.centro, cr, cg, cb);
             gl.uniform3f(u.filamento, fr, fg, fb);
             gl.uniform3f(u.antera, ar, ag, ab);
         }

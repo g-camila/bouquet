@@ -37,22 +37,14 @@
                 <button type="button" class="count-btn" data-count="5">5 flores</button>
                 <button type="button" class="count-btn active" data-count="7">7 flores</button>
             </div>
-            <label class="control">
-                <span>Rotación suave <output data-for="velocidad"></output></span>
-                <input type="range" id="velocidad" min="0" max="1.5" step="0.01" />
-            </label>
-            <div class="color-grid">
+            <div class="color-grid two-cols">
                 <label class="color-control">
-                    <span>Papel</span>
-                    <input type="color" id="colorPapel" />
-                </label>
-                <label class="color-control">
-                    <span>Cinta</span>
-                    <input type="color" id="colorCinta" />
-                </label>
-                <label class="color-control">
-                    <span>Hojas/Tallo</span>
+                    <span>Tallos</span>
                     <input type="color" id="colorTallo" />
+                </label>
+                <label class="color-control">
+                    <span>Brillo</span>
+                    <input type="color" id="colorBrillo" />
                 </label>
             </div>
         </section>
@@ -98,7 +90,7 @@
 
             <div class="subgroup">
                 <h3>Colores de Pétalos</h3>
-                <div class="color-grid two-cols">
+                <div class="color-grid">
                     <label class="color-control">
                         <span>Base</span>
                         <input type="color" id="colorBase" />
@@ -106,6 +98,10 @@
                     <label class="color-control">
                         <span>Punta</span>
                         <input type="color" id="colorPunta" />
+                    </label>
+                    <label class="color-control">
+                        <span>Centro</span>
+                        <input type="color" id="colorCentro" />
                     </label>
                 </div>
                 <label class="control">
@@ -117,7 +113,7 @@
                     <input type="range" id="cantidadColor2" min="0.15" max="1" step="0.01" />
                 </label>
                 <label class="control">
-                    <span>Verde centro <output data-for="cantidadColor3"></output></span>
+                    <span>Degradé centro <output data-for="cantidadColor3"></output></span>
                     <input type="range" id="cantidadColor3" min="0" max="1" step="0.01" />
                 </label>
             </div>
@@ -150,12 +146,8 @@
         </section>
 
         <section class="group">
-            <h2>Luz y Fondo</h2>
-            <div class="color-grid">
-                <label class="color-control">
-                    <span>Brillo</span>
-                    <input type="color" id="colorBrillo" />
-                </label>
+            <h2>Fondo</h2>
+            <div class="color-grid two-cols">
                 <label class="color-control">
                     <span>Fondo 1</span>
                     <input type="color" id="colorFondo1" />
