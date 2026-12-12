@@ -171,7 +171,7 @@ float evalScene(vec3 p, out int matId, out vec2 petalCoords)
   pw.x += sesgo * xc * (1.0 - xc / 4.5);
 
   // Limites seguros para que sdVesicaSegment nunca degenere (w < 0.5 * l)
-  float largo2 = clamp(largoPetalo, 0.35, 1.0) * 5.0;
+  float largo2 = clamp(largoPetalo, 0.5, 1.0) * 5.0;
   float ancho2 = min(clamp(anchoPetalo, 0.2, 1.0) * 1.8, largo2 * 0.47);
 
   float petalo = sdVesicaSegment(pw, vec3(0.0), vec3(largo2, 0.0, 0.0), ancho2) * chato;
