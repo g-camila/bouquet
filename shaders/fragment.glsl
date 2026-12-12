@@ -4,6 +4,7 @@ precision mediump float;
 
 uniform float time;
 uniform vec2 resolution;
+uniform float pixelStyle;
 uniform sampler2D backbuffer;
 
 uniform vec2 orientacion;
@@ -49,9 +50,8 @@ uniform vec3 colorFondo2;
 #define dosPI (2.0 * PI)
 #define MAX_FLORES 7
 
-float det = 0.0012;
-float maxdist = 32.0;
-const int maxsteps = 110;
+float det = 0.0014;
+const int maxsteps = 80;
 
 // PRIMITIVAS SDF (Inigo Quilez)
 
@@ -123,6 +123,18 @@ vec3 opCheapBend(vec3 p, float bend)
   mat2  m = mat2(c, -s, s, c);
   vec2  r = m * p.xz;
   return vec3(r.x, p.y, r.y);
+}
+
+// Interseccion rayo-esfera para saltear pixeles de fondo sin hacer raymarching
+vec2 intersectSphere(vec3 ro, vec3 rd, vec3 sc, float sr)
+{
+  vec3 oc = ro - sc;
+  float b = dot(oc, rd);
+  float c = dot(oc, oc) - sr * sr;
+  float h = b * b - c;
+  if (h < 0.0) return vec2(-1.0);
+  h = sqrt(h);
+  return vec2(-b - h, -b + h);
 }
 
 // Datos de las 7 instancias del ramo:
@@ -234,8 +246,8 @@ float evalFlor(vec3 pf, vec4 shape, vec4 colorMix, vec4 stamen, out int matPart,
   float surco = sdRoundCone(pr, vec3(0.0, 0.0, -0.235), vec3(2.5, 0.0, -0.75), 0.001, 0.5);
   float petalo2 = opSmoothSubtraction(surco, petalo, 0.05);
 
-  // Estambres
-  float cantf = max(floor(clamp(stamen.x, 0.3, 1.6) * 10.0 + 0.5), 3.0);
+  // Estambres (3 a 10)
+  float cantf = max(floor(clamp(stamen.x, 0.3, 1.0) * 10.0 + 0.5), 3.0);
   float sf = dosPI / cantf;
   float af = atan(pf.y, pf.x);
   af = mod(af + 0.5 * sf, sf) - 0.5 * sf;
@@ -272,14 +284,10 @@ float evalFlor(vec3 pf, vec4 shape, vec4 colorMix, vec4 stamen, out int matPart,
   return dBest;
 }
 
-// EVALUACION DE LA ESCENA (solo flores + tallos, sin rotacion automatica)
+// EVALUACION DE LA ESCENA EN ESPACIO LOCAL DEL RAMO (ya rotado en main)
 // matId: 0=petalo, 1=filamento, 2=antera, 3=tallo/caliz
-float evalScene(vec3 p, out int matId, out int hitTipo, out vec2 localCoords)
+float evalScene(vec3 pb, out int matId, out int hitTipo, out vec2 localCoords)
 {
-  vec3 pb = p - vec3(0.0, -0.25, 0.0);
-  pb.xz *= rotate2d(-(orientacion.x - 0.5) * 4.2);
-  pb.yz *= rotate2d(-(orientacion.y - 0.5) * 2.2);
-
   int count = int(clamp(cantidadFlores, 3.0, 7.0) + 0.5);
 
   float dMin = 100.0;
@@ -287,8 +295,7 @@ float evalScene(vec3 p, out int matId, out int hitTipo, out vec2 localCoords)
   hitTipo = 0;
   localCoords = vec2(0.0);
 
-  vec3 knot = vec3(0.0, -1.85, 0.0);
-
+  // 1. Flores primero (con Bounding Spheres ajustadas al largo de petalo)
   for (int i = 0; i < MAX_FLORES; i++) {
     if (i >= count) break;
 
@@ -296,35 +303,16 @@ float evalScene(vec3 p, out int matId, out int hitTipo, out vec2 localCoords)
     getFlowerInstance(i, posScale, rotType);
     int tipo = int(rotType.w + 0.5);
 
-    // Tallo curvo conectado a la punta del caliz
-    float calyxDist = 0.72 * posScale.w;
-    float z1 = calyxDist * cos(rotType.y);
-    vec3 calyxTipOffset = vec3(z1 * sin(rotType.x), calyxDist * sin(rotType.y), z1 * cos(rotType.x));
-    vec3 stemStart = posScale.xyz + calyxTipOffset;
-    vec3 stemMid = mix(stemStart, knot, 0.52) + vec3(posScale.x * 0.10, -0.15, posScale.z * 0.10);
-    vec3 stemEnd = vec3(posScale.x * 0.12, -3.45, posScale.z * 0.12);
+    vec4 shape, colorMix, stamen;
+    getTipoParams(tipo, shape, colorMix, stamen);
 
-    float dStemA = sdCapsule(pb, stemStart, stemMid, 0.072);
-    float dStemB = sdCapsule(pb, stemMid, stemEnd, 0.062);
-    float dStem = opSmoothUnion(dStemA, dStemB, 0.16);
-
-    if (dStem < dMin) {
-      dMin = dStem;
-      matId = 3;
-      hitTipo = tipo;
-    }
-
-    // Bounding sphere de la flor
-    float boundR = posScale.w * 5.2;
+    float boundR = posScale.w * (1.15 + clamp(shape.y, 0.5, 0.9) * 4.55);
     float dBound = length(pb - posScale.xyz) - boundR;
     if (dBound < dMin) {
       vec3 pf = (pb - posScale.xyz) / posScale.w;
       pf.xz *= rotate2d(rotType.x);
       pf.yz *= rotate2d(rotType.y);
       pf.xy *= rotate2d(rotType.z);
-
-      vec4 shape, colorMix, stamen;
-      getTipoParams(tipo, shape, colorMix, stamen);
 
       int partId;
       vec2 pCoords;
@@ -335,6 +323,34 @@ float evalScene(vec3 p, out int matId, out int hitTipo, out vec2 localCoords)
         matId = partId;
         hitTipo = tipo;
         localCoords = pCoords;
+      }
+    }
+  }
+
+  // 2. Tallos curvos solo si el cilindro envolvente esta mas cerca que la mejor flor
+  float dStemCyl = max(length(pb.xz) - 2.05, abs(pb.y + 0.675) - 2.925);
+  if (dStemCyl < dMin) {
+    vec3 knot = vec3(0.0, -1.85, 0.0);
+    for (int i = 0; i < MAX_FLORES; i++) {
+      if (i >= count) break;
+
+      vec4 posScale, rotType;
+      getFlowerInstance(i, posScale, rotType);
+
+      float calyxDist = 0.72 * posScale.w;
+      float z1 = calyxDist * cos(rotType.y);
+      vec3 calyxTipOffset = vec3(z1 * sin(rotType.x), calyxDist * sin(rotType.y), z1 * cos(rotType.x));
+      vec3 stemStart = posScale.xyz + calyxTipOffset;
+      vec3 stemMid = mix(stemStart, knot, 0.52) + vec3(posScale.x * 0.10, -0.15, posScale.z * 0.10);
+      vec3 stemEnd = vec3(posScale.x * 0.12, -3.45, posScale.z * 0.12);
+
+      float dStemA = sdCapsule(pb, stemStart, stemMid, 0.072);
+      float dStemB = sdCapsule(pb, stemMid, stemEnd, 0.062);
+      float dStem = opSmoothUnion(dStemA, dStemB, 0.16);
+
+      if (dStem < dMin) {
+        dMin = dStem;
+        matId = 3;
       }
     }
   }
@@ -384,8 +400,7 @@ vec3 normal(vec3 p)
   );
 }
 
-// Iluminacion y brillo originales de la flor
-vec3 shade(vec3 p, vec3 dir)
+vec3 shade(vec3 p, vec3 dir, vec3 lightdir)
 {
   int matId, hitTipo;
   vec2 localCoords;
@@ -408,7 +423,6 @@ vec3 shade(vec3 p, vec3 dir)
   float mx = max(max(colorBrillo.r, colorBrillo.g), colorBrillo.b);
   vec3 cBrillo = (mx > 0.001) ? (colorBrillo / mx) : vec3(1.0);
 
-  vec3 lightdir = normalize(vec3(1.5, 1.0, -1.0));
   vec3 n = normal(p);
   float diff = max(0.0, dot(lightdir, n));
   vec3 refl = reflect(dir, n);
@@ -418,36 +432,66 @@ vec3 shade(vec3 p, vec3 dir)
   return base * (amb * 2.0 + (diff * 2.0 + cBrillo) * 0.3) + cBrillo * spec * 0.7;
 }
 
-vec3 march(vec3 from, vec3 dir)
+vec3 march(vec3 from, vec3 dir, vec3 dirWorld, vec3 lightdir)
 {
-  float d = 0.0;
-  float td = 0.0;
+  // Esfera envolvente global del ramo: si el rayo no la toca, 0 pasos de raymarching
+  vec2 bounds = intersectSphere(from, dir, vec3(0.0, 0.4, 0.0), 4.75);
+  if (bounds.y < 0.0) {
+    float r = length(dirWorld.xy);
+    return mix(colorFondo1, colorFondo2, smoothstep(0.0, 0.55, r));
+  }
+
+  float td = max(0.0, bounds.x);
+  float tMax = bounds.y;
+  float d = det + 1.0;
   vec3 p = from;
-  vec3 col = vec3(0.0);
 
   for (int i = 0; i < maxsteps; i++) {
     p = from + td * dir;
     d = de(p);
-    if (d < det || td > maxdist) break;
+    if (d < det || td > tMax) break;
     td += d;
   }
 
   if (d < det) {
     p -= dir * det;
-    col = shade(p, dir);
-  } else {
-    float r = length(dir.xy);
-    col = mix(colorFondo1, colorFondo2, smoothstep(0.0, 0.55, r));
+    return shade(p, dir, lightdir);
   }
-  return col;
+
+  float r = length(dirWorld.xy);
+  return mix(colorFondo1, colorFondo2, smoothstep(0.0, 0.55, r));
 }
 
 void main(void)
 {
   vec2 uv = gl_FragCoord.xy / resolution.xy - 0.5;
   uv.x *= resolution.x / resolution.y;
-  vec3 from = vec3(0.0, -0.25, -12.6);
-  vec3 dir = normalize(vec3(uv, 1.35));
-  vec3 col = march(from, dir);
+
+  vec3 dirWorld = normalize(vec3(uv, 1.35));
+
+  // Rotacion de camara calculada una sola vez por pixel (en vez de en cada paso del march)
+  float ax = -(orientacion.x - 0.5) * 4.2;
+  float ay = -(orientacion.y - 0.5) * 2.2;
+  mat2 rx = rotate2d(ax);
+  mat2 ry = rotate2d(ay);
+
+  vec3 from = vec3(0.0, 0.0, -12.6);
+  from.xz *= rx;
+  from.yz *= ry;
+
+  vec3 dir = dirWorld;
+  dir.xz *= rx;
+  dir.yz *= ry;
+
+  vec3 lightdir = normalize(vec3(1.5, 1.0, -1.0));
+  lightdir.xz *= rx;
+  lightdir.yz *= ry;
+
+  vec3 col = march(from, dir, dirWorld, lightdir);
+  if (pixelStyle > 0.001) {
+    float levels = mix(32.0, 6.0, pixelStyle);
+    vec3 quantized = floor(clamp(col, 0.0, 1.0) * (levels - 1.0) + 0.5) / (levels - 1.0);
+    col = mix(col, quantized, pixelStyle);
+  }
   gl_FragColor = vec4(col, 1.0);
 }

@@ -6,6 +6,7 @@ const DEFAULTS = {
     colorFondo1: "#221830",
     colorFondo2: "#0d0914",
     dedicatoria: "",
+    pixelStyle: 0,
     tipos: [
         {
             // Flor A: rosa suave armonioso
@@ -107,7 +108,7 @@ const FLOAT_BOUNDS = {
     cantidadColor1: [0.15, 1.0],
     cantidadColor2: [0.15, 1.0],
     cantidadColor3: [0.0, 1.0],
-    cantidadFilamentos: [0.3, 1.6],
+    cantidadFilamentos: [0.3, 1.0],
     largoFilamento: [0.0, 1.0],
     aperturaFilamento: [0.12, 0.5],
 };
@@ -120,13 +121,14 @@ const RANDOM_RANGES = {
     cantidadColor1: [0.45, 0.88, 0.01],
     cantidadColor2: [0.45, 0.88, 0.01],
     cantidadColor3: [0.18, 0.58, 0.01],
-    cantidadFilamentos: [0.5, 1.2, 0.1],
+    cantidadFilamentos: [0.4, 1.0, 0.1],
     largoFilamento: [0.2, 0.6, 0.01],
     aperturaFilamento: [0.18, 0.5, 0.01],
 };
 
 const state = structuredClone(DEFAULTS);
 let activeType = 0;
+let scheduleRender = () => {};
 
 function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
@@ -167,7 +169,7 @@ function hslToHex(h, s, l) {
     return `#${f(0)}${f(8)}${f(4)}`;
 }
 
-function randomizeType(typeIdx, hueOverride = null, sharedCenterHex = null, sharedAntherHex = null) {
+function randomizeType(typeIdx, hueOverride = null, sharedCenterHex = null) {
     const target = state.tipos[typeIdx];
     for (const [key, [min, max, step]] of Object.entries(RANDOM_RANGES)) {
         target[key] = randRange(min, max, step);
@@ -178,14 +180,18 @@ function randomizeType(typeIdx, hueOverride = null, sharedCenterHex = null, shar
 
     const mainHue = hueOverride !== null ? hueOverride : Math.random() * 360;
     const baseHue = mainHue + (Math.random() * 20 - 10);
+    const filamentHue = Math.random() < 0.5 ? baseHue + 12 : mainHue + 180;
+    const antherHue =
+        Math.random() < 0.5
+            ? mainHue + randRange(125, 210, 1) // Contraste armonico
+            : randRange(28, 52, 1);            // Dorado / ambar
 
     target.colorPunta = hslToHex(mainHue, randRange(68, 86, 1), randRange(60, 74, 1));
     target.colorBase = hslToHex(baseHue, randRange(45, 78, 1), randRange(88, 96, 1));
     target.colorCentro =
         sharedCenterHex || hslToHex(randRange(95, 125, 1), randRange(34, 52, 1), randRange(70, 82, 1));
-    target.colorFilamento = hslToHex(baseHue + 10, randRange(30, 55, 1), randRange(90, 97, 1));
-    target.colorAntera =
-        sharedAntherHex || hslToHex(randRange(32, 46, 1), randRange(76, 92, 1), randRange(56, 68, 1));
+    target.colorFilamento = hslToHex(filamentHue, randRange(32, 72, 1), randRange(68, 94, 1));
+    target.colorAntera = hslToHex(antherHue, randRange(70, 94, 1), randRange(48, 68, 1));
 }
 
 function randomizeBouquet() {
@@ -201,10 +207,9 @@ function randomizeBouquet() {
 
     const pastelGreen = hslToHex(randRange(98, 126, 1), randRange(30, 46, 1), randRange(64, 74, 1));
     const centerTint = hslToHex(randRange(95, 125, 1), randRange(32, 48, 1), randRange(72, 82, 1));
-    const unifiedAnther = hslToHex(randRange(32, 45, 1), randRange(75, 90, 1), randRange(58, 68, 1));
 
     for (let i = 0; i < 3; i++) {
-        randomizeType(i, picked[i] + jitter(), centerTint, unifiedAnther);
+        randomizeType(i, picked[i] + jitter(), centerTint);
     }
 
     state.colorTallo = pastelGreen;
@@ -227,6 +232,7 @@ function encodeSharePayload() {
         f1: state.colorFondo1,
         f2: state.colorFondo2,
         m: state.dedicatoria.trim().slice(0, 120),
+        p: Number(state.pixelStyle.toFixed(2)),
         s: state.tipos.map((tipo) => ({
             f: TYPE_FLOAT_KEYS.map((k) => Number(tipo[k].toFixed(2))),
             c: TYPE_COLOR_KEYS.map((k) => tipo[k]),
@@ -267,6 +273,9 @@ function applySharePayloadFromUrl() {
         if (isHexColor(parsed.f1)) state.colorFondo1 = parsed.f1;
         if (isHexColor(parsed.f2)) state.colorFondo2 = parsed.f2;
         if (typeof parsed.m === "string") state.dedicatoria = parsed.m.slice(0, 120);
+        if (typeof parsed.p === "number" && Number.isFinite(parsed.p)) {
+            state.pixelStyle = clamp(parsed.p, 0, 1);
+        }
 
         for (let i = 0; i < 3; i++) {
             const src = parsed.s[i];
@@ -343,6 +352,11 @@ function syncInputsFromState() {
     const dedInput = document.getElementById("dedicatoria");
     if (dedInput) dedInput.value = state.dedicatoria;
 
+    const pixelStyleInput = document.getElementById("pixelStyle");
+    const pixelStyleOutput = document.querySelector('output[data-for="pixelStyle"]');
+    if (pixelStyleInput) pixelStyleInput.value = state.pixelStyle;
+    if (pixelStyleOutput) pixelStyleOutput.textContent = `${Math.round(state.pixelStyle * 100)}%`;
+
     for (const key of GLOBAL_COLOR_KEYS) {
         const input = document.getElementById(key);
         if (input) input.value = state[key];
@@ -413,13 +427,23 @@ function bindUI(canvas, isSharedMode) {
         const input = document.getElementById(key);
         input.addEventListener("input", () => {
             state[key] = input.value;
+            scheduleRender();
         });
     }
+
+    const pixelStyleInput = document.getElementById("pixelStyle");
+    const pixelStyleOutput = document.querySelector('output[data-for="pixelStyle"]');
+    pixelStyleInput.addEventListener("input", () => {
+        state.pixelStyle = clamp(parseFloat(pixelStyleInput.value), 0, 1);
+        if (pixelStyleOutput) pixelStyleOutput.textContent = `${Math.round(state.pixelStyle * 100)}%`;
+        scheduleRender();
+    });
 
     document.querySelectorAll(".count-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             state.cantidadFlores = Number(btn.dataset.count);
             syncInputsFromState();
+            scheduleRender();
         });
     });
 
@@ -440,6 +464,7 @@ function bindUI(canvas, isSharedMode) {
             const val = parseFloat(input.value);
             state.tipos[activeType][key] = val;
             if (output) output.textContent = formatOutput(key, val);
+            scheduleRender();
         });
     }
 
@@ -447,6 +472,7 @@ function bindUI(canvas, isSharedMode) {
         const input = document.getElementById(key);
         input.addEventListener("input", () => {
             state.tipos[activeType][key] = input.value;
+            scheduleRender();
         });
     }
 
@@ -457,20 +483,26 @@ function bindUI(canvas, isSharedMode) {
         }
     });
 
-    document.getElementById("randomize-bouquet").addEventListener("click", randomizeBouquet);
+    document.getElementById("randomize-bouquet").addEventListener("click", () => {
+        randomizeBouquet();
+        scheduleRender();
+    });
     document.getElementById("randomize-type").addEventListener("click", () => {
         randomizeType(activeType);
         syncInputsFromState();
+        scheduleRender();
     });
 
     document.getElementById("reset-view").addEventListener("click", () => {
         state.orientacion = [...DEFAULTS.orientacion];
+        scheduleRender();
     });
 
     document.getElementById("reset-defaults").addEventListener("click", () => {
         Object.assign(state, structuredClone(DEFAULTS));
         window.history.replaceState(null, "", window.location.pathname);
         syncInputsFromState();
+        scheduleRender();
     });
 
     // Arrastre sobre el canvas para rotar el ramo
@@ -493,6 +525,7 @@ function bindUI(canvas, isSharedMode) {
         lastY = e.clientY;
         state.orientacion[0] = Math.min(1, Math.max(0, state.orientacion[0] + dx));
         state.orientacion[1] = Math.min(1, Math.max(0, state.orientacion[1] - dy));
+        scheduleRender();
     });
 
     const stopDrag = () => {
@@ -504,7 +537,11 @@ function bindUI(canvas, isSharedMode) {
 
 async function init() {
     const canvas = document.getElementById("glcanvas");
-    const gl = canvas.getContext("webgl");
+    const gl = canvas.getContext("webgl", {
+        antialias: false,
+        alpha: false,
+        powerPreference: "high-performance",
+    });
     if (!gl) {
         showError("Tu navegador no soporta WebGL.");
         return;
@@ -572,6 +609,7 @@ async function init() {
     const uniforms = {
         time: gl.getUniformLocation(program, "time"),
         resolution: gl.getUniformLocation(program, "resolution"),
+        pixelStyle: gl.getUniformLocation(program, "pixelStyle"),
         backbuffer: gl.getUniformLocation(program, "backbuffer"),
         orientacion: gl.getUniformLocation(program, "orientacion"),
         cantidadFlores: gl.getUniformLocation(program, "cantidadFlores"),
@@ -591,9 +629,11 @@ async function init() {
     }
 
     function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
-        const width = Math.floor(window.innerWidth * dpr);
-        const height = Math.floor(window.innerHeight * dpr);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.15);
+        const renderScale = 1.0 - 0.65 * state.pixelStyle;
+        const width = Math.max(1, Math.floor(window.innerWidth * dpr * renderScale));
+        const height = Math.max(1, Math.floor(window.innerHeight * dpr * renderScale));
+        canvas.style.imageRendering = state.pixelStyle > 0 ? "pixelated" : "auto";
         if (canvas.width !== width || canvas.height !== height) {
             canvas.width = width;
             canvas.height = height;
@@ -601,17 +641,17 @@ async function init() {
         }
     }
 
-    window.addEventListener("resize", resize);
-    resize();
-
     const start = performance.now();
+    let rafPending = false;
 
     function render(now) {
+        rafPending = false;
         resize();
         const elapsed = (now - start) * 0.001;
 
         gl.uniform1f(uniforms.time, elapsed);
         gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
+        gl.uniform1f(uniforms.pixelStyle, state.pixelStyle);
         gl.uniform1i(uniforms.backbuffer, 0);
         gl.uniform2f(uniforms.orientacion, state.orientacion[0], state.orientacion[1]);
         gl.uniform1f(uniforms.cantidadFlores, state.cantidadFlores);
@@ -642,10 +682,20 @@ async function init() {
         }
 
         gl.drawArrays(gl.TRIANGLES, 0, 6);
-        requestAnimationFrame(render);
     }
 
-    requestAnimationFrame(render);
+    scheduleRender = () => {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(render);
+    };
+
+    window.addEventListener("resize", () => {
+        resize();
+        scheduleRender();
+    });
+    resize();
+    scheduleRender();
 }
 
 init();
