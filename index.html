@@ -14,6 +14,13 @@
         <pre id="error-text"></pre>
     </div>
 
+    <div id="shared-card" class="hidden">
+        <p id="shared-message"></p>
+        <div class="shared-actions">
+            <button id="open-editor-btn" type="button">Personalizar o armar otro</button>
+        </div>
+    </div>
+
     <button id="toggle-panel" type="button" title="Mostrar u ocultar controles">
         Controles
     </button>
@@ -29,6 +36,18 @@
             <button id="reset-view" type="button">Centrar</button>
             <button id="reset-defaults" type="button">Base</button>
         </div>
+
+        <section class="group share-box">
+            <h2>Compartir</h2>
+            <input
+                type="text"
+                id="dedicatoria"
+                maxlength="120"
+                placeholder="Escribí una dedicatoria (opcional)..."
+            />
+            <button id="share-btn" type="button" class="share-btn">Copiar link del ramo</button>
+            <p id="share-status" class="share-status" aria-live="polite"></p>
+        </section>
 
         <section class="group">
             <h2>Composición del Ramo</h2>
@@ -76,7 +95,7 @@
                 </label>
                 <label class="control">
                     <span>Largo <output data-for="largoPetalo"></output></span>
-                    <input type="range" id="largoPetalo" min="0.35" max="1" step="0.01" />
+                    <input type="range" id="largoPetalo" min="0.5" max="0.9" step="0.01" />
                 </label>
                 <label class="control">
                     <span>Ancho <output data-for="anchoPetalo"></output></span>
@@ -130,7 +149,7 @@
                 </label>
                 <label class="control">
                     <span>Apertura <output data-for="aperturaFilamento"></output></span>
-                    <input type="range" id="aperturaFilamento" min="0.12" max="1.6" step="0.01" />
+                    <input type="range" id="aperturaFilamento" min="0.12" max="0.5" step="0.01" />
                 </label>
                 <div class="color-grid two-cols">
                     <label class="color-control">

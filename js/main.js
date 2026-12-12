@@ -1,64 +1,65 @@
 const DEFAULTS = {
     cantidadFlores: 7,
     orientacion: [0.5, 0.52],
-    colorTallo: "#5e9c42",
-    colorBrillo: "#ffffff",
-    colorFondo1: "#1d132b",
-    colorFondo2: "#090611",
+    colorTallo: "#98cc8e",
+    colorBrillo: "#fff9f5",
+    colorFondo1: "#221830",
+    colorFondo2: "#0d0914",
+    dedicatoria: "",
     tipos: [
         {
-            // Flor A: protagonista rosa/coral
+            // Flor A: rosa suave armonioso
             cantidadPetalos: 0.7,
-            largoPetalo: 0.85,
+            largoPetalo: 0.84,
             anchoPetalo: 0.7,
             surcos: 0.65,
-            colorBase: "#ffe4ec",
-            colorPunta: "#ff2e7e",
-            colorCentro: "#7fb83b",
+            colorBase: "#fff0f5",
+            colorPunta: "#f472a8",
+            colorCentro: "#b8dba8",
             cantidadColor1: 0.7,
-            cantidadColor2: 0.7,
-            cantidadColor3: 0.45,
+            cantidadColor2: 0.72,
+            cantidadColor3: 0.42,
             cantidadFilamentos: 0.8,
-            largoFilamento: 0.45,
-            aperturaFilamento: 0.5,
-            colorFilamento: "#fff6c2",
-            colorAntera: "#ffb703",
+            largoFilamento: 0.42,
+            aperturaFilamento: 0.44,
+            colorFilamento: "#fff8e7",
+            colorAntera: "#f6bd60",
         },
         {
-            // Flor B: secundaria lavanda/violeta
+            // Flor B: violeta lavanda suave
             cantidadPetalos: 0.6,
-            largoPetalo: 0.72,
-            anchoPetalo: 0.58,
+            largoPetalo: 0.74,
+            anchoPetalo: 0.6,
             surcos: 0.55,
-            colorBase: "#f5e8ff",
-            colorPunta: "#9b5de5",
-            colorCentro: "#a7d46f",
-            cantidadColor1: 0.65,
+            colorBase: "#f5efff",
+            colorPunta: "#a584e8",
+            colorCentro: "#c4dfb0",
+            cantidadColor1: 0.66,
             cantidadColor2: 0.75,
-            cantidadColor3: 0.4,
+            cantidadColor3: 0.38,
             cantidadFilamentos: 0.7,
-            largoFilamento: 0.4,
-            aperturaFilamento: 0.45,
-            colorFilamento: "#fff5d6",
-            colorAntera: "#f9a826",
+            largoFilamento: 0.38,
+            aperturaFilamento: 0.4,
+            colorFilamento: "#fcf6ff",
+            colorAntera: "#f6bd60",
         },
         {
-            // Flor C: acento calida durazno/dorado
+            // Flor C: amarillo manteca calido
             cantidadPetalos: 0.8,
-            largoPetalo: 0.65,
-            anchoPetalo: 0.52,
+            largoPetalo: 0.66,
+            anchoPetalo: 0.54,
             surcos: 0.5,
-            colorBase: "#fff3d6",
-            colorPunta: "#ff7b54",
-            colorCentro: "#8ecae6",
-            cantidadColor1: 0.6,
-            cantidadColor2: 0.68,
+            colorBase: "#fffbeb",
+            colorPunta: "#f7cb56",
+            colorCentro: "#b8dba8",
+            cantidadColor1: 0.62,
+            cantidadColor2: 0.7,
             cantidadColor3: 0.35,
             cantidadFilamentos: 0.6,
-            largoFilamento: 0.38,
-            aperturaFilamento: 0.42,
-            colorFilamento: "#ffffff",
-            colorAntera: "#ffbe0b",
+            largoFilamento: 0.36,
+            aperturaFilamento: 0.36,
+            colorFilamento: "#fffdf5",
+            colorAntera: "#e08e45",
         },
     ],
 };
@@ -98,21 +99,42 @@ const GLOBAL_COLOR_KEYS = [
     "colorFondo2",
 ];
 
+const FLOAT_BOUNDS = {
+    cantidadPetalos: [0.3, 1.2],
+    largoPetalo: [0.5, 0.9],
+    anchoPetalo: [0.2, 1.0],
+    surcos: [0.2, 1.0],
+    cantidadColor1: [0.15, 1.0],
+    cantidadColor2: [0.15, 1.0],
+    cantidadColor3: [0.0, 1.0],
+    cantidadFilamentos: [0.3, 1.6],
+    largoFilamento: [0.0, 1.0],
+    aperturaFilamento: [0.12, 0.5],
+};
+
 const RANDOM_RANGES = {
-    cantidadPetalos: [0.4, 1.2, 0.1],
-    largoPetalo: [0.48, 0.96, 0.01],
-    anchoPetalo: [0.32, 0.88, 0.01],
-    surcos: [0.28, 0.92, 0.01],
-    cantidadColor1: [0.3, 0.92, 0.01],
-    cantidadColor2: [0.3, 0.92, 0.01],
-    cantidadColor3: [0.1, 0.75, 0.01],
-    cantidadFilamentos: [0.4, 1.3, 0.1],
-    largoFilamento: [0.18, 0.68, 0.01],
-    aperturaFilamento: [0.22, 1.0, 0.01],
+    cantidadPetalos: [0.5, 1.1, 0.1],
+    largoPetalo: [0.5, 0.9, 0.01],
+    anchoPetalo: [0.38, 0.85, 0.01],
+    surcos: [0.35, 0.9, 0.01],
+    cantidadColor1: [0.45, 0.88, 0.01],
+    cantidadColor2: [0.45, 0.88, 0.01],
+    cantidadColor3: [0.18, 0.58, 0.01],
+    cantidadFilamentos: [0.5, 1.2, 0.1],
+    largoFilamento: [0.2, 0.6, 0.01],
+    aperturaFilamento: [0.18, 0.5, 0.01],
 };
 
 const state = structuredClone(DEFAULTS);
 let activeType = 0;
+
+function clamp(val, min, max) {
+    return Math.min(max, Math.max(min, val));
+}
+
+function isHexColor(val) {
+    return typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val);
+}
 
 function hexToRgb(hex) {
     const clean = hex.replace("#", "");
@@ -145,46 +167,127 @@ function hslToHex(h, s, l) {
     return `#${f(0)}${f(8)}${f(4)}`;
 }
 
-function randomizeType(typeIdx, hueOverride = null) {
+function randomizeType(typeIdx, hueOverride = null, sharedCenterHex = null, sharedAntherHex = null) {
     const target = state.tipos[typeIdx];
     for (const [key, [min, max, step]] of Object.entries(RANDOM_RANGES)) {
         target[key] = randRange(min, max, step);
     }
 
-    const maxFil = Math.min(0.75, target.largoPetalo * 0.85);
+    const maxFil = Math.min(0.65, target.largoPetalo * 0.78);
     target.largoFilamento = Math.min(target.largoFilamento, Number(maxFil.toFixed(2)));
 
     const mainHue = hueOverride !== null ? hueOverride : Math.random() * 360;
-    const baseHue = mainHue + (Math.random() * 36 - 18);
-    const centerHue = Math.random() < 0.5 ? randRange(75, 130, 1) : mainHue + 160;
+    const baseHue = mainHue + (Math.random() * 20 - 10);
 
-    target.colorPunta = hslToHex(mainHue, randRange(65, 94, 1), randRange(48, 66, 1));
-    target.colorBase = hslToHex(baseHue, randRange(30, 75, 1), randRange(78, 95, 1));
-    target.colorCentro = hslToHex(centerHue, randRange(45, 78, 1), randRange(45, 68, 1));
-    target.colorFilamento = hslToHex(baseHue + 15, randRange(25, 60, 1), randRange(82, 96, 1));
-    target.colorAntera = hslToHex(randRange(24, 52, 1), randRange(78, 96, 1), randRange(46, 62, 1));
+    target.colorPunta = hslToHex(mainHue, randRange(68, 86, 1), randRange(60, 74, 1));
+    target.colorBase = hslToHex(baseHue, randRange(45, 78, 1), randRange(88, 96, 1));
+    target.colorCentro =
+        sharedCenterHex || hslToHex(randRange(95, 125, 1), randRange(34, 52, 1), randRange(70, 82, 1));
+    target.colorFilamento = hslToHex(baseHue + 10, randRange(30, 55, 1), randRange(90, 97, 1));
+    target.colorAntera =
+        sharedAntherHex || hslToHex(randRange(32, 46, 1), randRange(76, 92, 1), randRange(56, 68, 1));
 }
 
 function randomizeBouquet() {
-    const baseHue = Math.random() * 360;
-    const scheme = Math.random();
-    const hues =
-        scheme < 0.5
-            ? [baseHue, baseHue + 35, baseHue - 35]
-            : [baseHue, baseHue + 145, baseHue + 215];
+    // Paletas curadas armoniosas (con variaciones sutiles de saturacion y luz)
+    const palettes = [
+        [336, 262, 44],  // Rosa, violeta, amarillo
+        [345, 285, 35],  // Rosado, lavanda, durazno dorado
+        [325, 250, 195], // Rosa, lila, celeste pastel
+        [12, 340, 48],   // Coral suave, rosa, amarillo crema
+    ];
+    const picked = palettes[Math.floor(Math.random() * palettes.length)];
+    const jitter = () => randRange(-10, 10, 1);
+
+    const pastelGreen = hslToHex(randRange(98, 126, 1), randRange(30, 46, 1), randRange(64, 74, 1));
+    const centerTint = hslToHex(randRange(95, 125, 1), randRange(32, 48, 1), randRange(72, 82, 1));
+    const unifiedAnther = hslToHex(randRange(32, 45, 1), randRange(75, 90, 1), randRange(58, 68, 1));
 
     for (let i = 0; i < 3; i++) {
-        randomizeType(i, hues[i]);
+        randomizeType(i, picked[i] + jitter(), centerTint, unifiedAnther);
     }
 
-    state.colorTallo = hslToHex(randRange(88, 132, 1), randRange(36, 62, 1), randRange(34, 50, 1));
-    state.colorBrillo = hslToHex(baseHue, randRange(15, 45, 1), randRange(90, 99, 1));
+    state.colorTallo = pastelGreen;
+    state.colorBrillo = hslToHex(picked[0], randRange(15, 35, 1), randRange(94, 99, 1));
 
-    const bgHue = baseHue + 180 + (Math.random() * 50 - 25);
-    state.colorFondo1 = hslToHex(bgHue, randRange(25, 48, 1), randRange(10, 19, 1));
-    state.colorFondo2 = hslToHex(bgHue + 12, randRange(28, 52, 1), randRange(4, 9, 1));
+    const bgHue = (picked[1] + 10) % 360;
+    state.colorFondo1 = hslToHex(bgHue, randRange(24, 38, 1), randRange(12, 18, 1));
+    state.colorFondo2 = hslToHex(bgHue + 12, randRange(26, 42, 1), randRange(5, 9, 1));
 
     syncInputsFromState();
+}
+
+function encodeSharePayload() {
+    const compact = {
+        v: 1,
+        c: state.cantidadFlores,
+        o: state.orientacion.map((n) => Number(n.toFixed(3))),
+        t: state.colorTallo,
+        b: state.colorBrillo,
+        f1: state.colorFondo1,
+        f2: state.colorFondo2,
+        m: state.dedicatoria.trim().slice(0, 120),
+        s: state.tipos.map((tipo) => ({
+            f: TYPE_FLOAT_KEYS.map((k) => Number(tipo[k].toFixed(2))),
+            c: TYPE_COLOR_KEYS.map((k) => tipo[k]),
+        })),
+    };
+    const json = JSON.stringify(compact);
+    const bytes = new TextEncoder().encode(json);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function applySharePayloadFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("ramo");
+    if (!token) return false;
+
+    try {
+        let b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const binary = atob(b64);
+        const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+        const parsed = JSON.parse(new TextDecoder().decode(bytes));
+
+        if (!parsed || parsed.v !== 1 || !Array.isArray(parsed.s) || parsed.s.length !== 3) {
+            return false;
+        }
+
+        if ([3, 5, 7].includes(parsed.c)) state.cantidadFlores = parsed.c;
+        if (Array.isArray(parsed.o) && parsed.o.length === 2) {
+            state.orientacion = [
+                clamp(Number(parsed.o[0]) || 0.5, 0, 1),
+                clamp(Number(parsed.o[1]) || 0.52, 0, 1),
+            ];
+        }
+        if (isHexColor(parsed.t)) state.colorTallo = parsed.t;
+        if (isHexColor(parsed.b)) state.colorBrillo = parsed.b;
+        if (isHexColor(parsed.f1)) state.colorFondo1 = parsed.f1;
+        if (isHexColor(parsed.f2)) state.colorFondo2 = parsed.f2;
+        if (typeof parsed.m === "string") state.dedicatoria = parsed.m.slice(0, 120);
+
+        for (let i = 0; i < 3; i++) {
+            const src = parsed.s[i];
+            if (!src || !Array.isArray(src.f) || !Array.isArray(src.c)) continue;
+            TYPE_FLOAT_KEYS.forEach((key, idx) => {
+                const raw = Number(src.f[idx]);
+                if (!Number.isNaN(raw)) {
+                    const [min, max] = FLOAT_BOUNDS[key];
+                    state.tipos[i][key] = clamp(raw, min, max);
+                }
+            });
+            TYPE_COLOR_KEYS.forEach((key, idx) => {
+                if (isHexColor(src.c[idx])) {
+                    state.tipos[i][key] = src.c[idx];
+                }
+            });
+        }
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 function showError(message) {
@@ -237,6 +340,9 @@ function updateInstanceBadges() {
 }
 
 function syncInputsFromState() {
+    const dedInput = document.getElementById("dedicatoria");
+    if (dedInput) dedInput.value = state.dedicatoria;
+
     for (const key of GLOBAL_COLOR_KEYS) {
         const input = document.getElementById(key);
         if (input) input.value = state[key];
@@ -261,8 +367,47 @@ function syncInputsFromState() {
     }
 }
 
-function bindUI(canvas) {
+function bindUI(canvas, isSharedMode) {
     syncInputsFromState();
+
+    const panel = document.getElementById("controls-panel");
+    const sharedCard = document.getElementById("shared-card");
+    const sharedMessage = document.getElementById("shared-message");
+
+    if (isSharedMode) {
+        panel.classList.add("collapsed");
+        sharedMessage.textContent = state.dedicatoria;
+        sharedCard.classList.remove("hidden");
+    }
+
+    document.getElementById("open-editor-btn").addEventListener("click", () => {
+        sharedCard.classList.add("hidden");
+        panel.classList.remove("collapsed");
+    });
+
+    document.getElementById("dedicatoria").addEventListener("input", (e) => {
+        state.dedicatoria = e.target.value;
+    });
+
+    document.getElementById("share-btn").addEventListener("click", async () => {
+        const token = encodeSharePayload();
+        const url = new URL(window.location.href);
+        url.search = `?ramo=${token}`;
+        const shareUrl = url.toString();
+        window.history.replaceState(null, "", shareUrl);
+
+        const status = document.getElementById("share-status");
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            status.textContent = "¡Link copiado! Ya podés mandarlo.";
+        } catch {
+            window.prompt("Copiá este link para compartir tu ramo:", shareUrl);
+            status.textContent = "Link generado en la barra de direcciones.";
+        }
+        setTimeout(() => {
+            status.textContent = "";
+        }, 4000);
+    });
 
     for (const key of GLOBAL_COLOR_KEYS) {
         const input = document.getElementById(key);
@@ -305,9 +450,11 @@ function bindUI(canvas) {
         });
     }
 
-    const panel = document.getElementById("controls-panel");
     document.getElementById("toggle-panel").addEventListener("click", () => {
         panel.classList.toggle("collapsed");
+        if (!panel.classList.contains("collapsed")) {
+            sharedCard.classList.add("hidden");
+        }
     });
 
     document.getElementById("randomize-bouquet").addEventListener("click", randomizeBouquet);
@@ -322,6 +469,7 @@ function bindUI(canvas) {
 
     document.getElementById("reset-defaults").addEventListener("click", () => {
         Object.assign(state, structuredClone(DEFAULTS));
+        window.history.replaceState(null, "", window.location.pathname);
         syncInputsFromState();
     });
 
@@ -362,7 +510,8 @@ async function init() {
         return;
     }
 
-    bindUI(canvas);
+    const isSharedMode = applySharePayloadFromUrl();
+    bindUI(canvas, isSharedMode);
 
     let vertSrc, fragSrc;
     try {

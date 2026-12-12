@@ -224,7 +224,7 @@ float evalFlor(vec3 pf, vec4 shape, vec4 colorMix, vec4 stamen, out int matPart,
   float xc = clamp(pw.x, 0.0, 2.5);
   pw.x += sesgo * xc * (1.0 - xc / 4.5);
 
-  float largo2 = clamp(shape.y, 0.35, 1.0) * 5.0;
+  float largo2 = clamp(shape.y, 0.5, 0.9) * 5.0;
   float ancho2 = min(clamp(shape.z, 0.2, 1.0) * 1.8, largo2 * 0.47);
 
   float petalo = sdVesicaSegment(pw, vec3(0.0), vec3(largo2, 0.0, 0.0), ancho2) * chato;
@@ -242,7 +242,7 @@ float evalFlor(vec3 pf, vec4 shape, vec4 colorMix, vec4 stamen, out int matPart,
   vec3 ps = vec3(length(pf.xy) * vec2(cos(af), sin(af)), pf.z);
 
   float largoFil = 0.5 + clamp(colorMix.w, 0.0, 1.0) * 3.0;
-  float apertFil = clamp(stamen.y, 0.12, 1.6) * 0.5;
+  float apertFil = clamp(stamen.y, 0.12, 0.5) * 0.5;
   vec3 dirF = normalize(vec3(apertFil, 0.0, -1.0));
   vec3 punta = dirF * largoFil;
 

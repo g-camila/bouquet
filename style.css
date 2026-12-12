@@ -287,7 +287,94 @@ body {
 }
 
 .hidden {
+    display: none !important;
+}
+
+.share-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.share-box h2 {
+    margin-bottom: 0;
+}
+
+.share-box input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4f1f8;
+    font-size: 12px;
+    outline: none;
+}
+
+.share-box input[type="text"]:focus {
+    border-color: rgba(255, 130, 180, 0.65);
+}
+
+.share-btn {
+    padding: 8px 10px;
+    border: 1px solid rgba(152, 204, 142, 0.55);
+    border-radius: 8px;
+    background: rgba(152, 204, 142, 0.2);
+    color: #eef9ec;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.share-btn:hover {
+    background: rgba(152, 204, 142, 0.34);
+}
+
+.share-status {
+    min-height: 14px;
+    font-size: 11px;
+    color: #b8e6b0;
+}
+
+#shared-card {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 18;
+    max-width: min(92vw, 460px);
+    padding: 14px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    background: rgba(16, 12, 26, 0.78);
+    backdrop-filter: blur(12px);
+    text-align: center;
+}
+
+#shared-message {
+    font-size: 15px;
+    line-height: 1.45;
+    color: #fdf8ff;
+    margin-bottom: 10px;
+}
+
+#shared-message:empty {
     display: none;
+    margin-bottom: 0;
+}
+
+.shared-actions button {
+    padding: 7px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4f1f8;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.shared-actions button:hover {
+    background: rgba(255, 255, 255, 0.2);
 }
 
 @media (max-width: 640px) {
