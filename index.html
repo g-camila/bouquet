@@ -25,15 +25,16 @@
         </header>
 
         <div class="panel-actions">
-            <button id="reset-view" type="button">Centrar vista</button>
-            <button id="reset-defaults" type="button">Valores base</button>
+            <button id="randomize" type="button" class="primary">Randomizar</button>
+            <button id="reset-view" type="button">Centrar</button>
+            <button id="reset-defaults" type="button">Base</button>
         </div>
 
         <section class="group">
             <h2>Movimiento</h2>
             <label class="control">
                 <span>Velocidad <output data-for="velocidad"></output></span>
-                <input type="range" id="velocidad" min="0" max="2" step="0.01" />
+                <input type="range" id="velocidad" min="0" max="1.5" step="0.01" />
             </label>
         </section>
 
@@ -41,19 +42,19 @@
             <h2>Pétalos</h2>
             <label class="control">
                 <span>Cantidad <output data-for="cantidadPetalos"></output></span>
-                <input type="range" id="cantidadPetalos" min="0.1" max="1.2" step="0.05" />
+                <input type="range" id="cantidadPetalos" min="0.3" max="1.2" step="0.1" />
             </label>
             <label class="control">
                 <span>Largo <output data-for="largoPetalo"></output></span>
-                <input type="range" id="largoPetalo" min="0.1" max="1" step="0.01" />
+                <input type="range" id="largoPetalo" min="0.35" max="1" step="0.01" />
             </label>
             <label class="control">
                 <span>Ancho <output data-for="anchoPetalo"></output></span>
-                <input type="range" id="anchoPetalo" min="0.1" max="1" step="0.01" />
+                <input type="range" id="anchoPetalo" min="0.2" max="1" step="0.01" />
             </label>
             <label class="control">
                 <span>Surcos <output data-for="surcos"></output></span>
-                <input type="range" id="surcos" min="0.1" max="1" step="0.01" />
+                <input type="range" id="surcos" min="0.2" max="1" step="0.01" />
             </label>
         </section>
 
@@ -75,15 +76,15 @@
             </div>
             <label class="control">
                 <span>Degradé largo (Color 1) <output data-for="cantidadColor1"></output></span>
-                <input type="range" id="cantidadColor1" min="0.1" max="1" step="0.01" />
+                <input type="range" id="cantidadColor1" min="0.15" max="1" step="0.01" />
             </label>
             <label class="control">
                 <span>Bordes (Color 2) <output data-for="cantidadColor2"></output></span>
-                <input type="range" id="cantidadColor2" min="0.1" max="1" step="0.01" />
+                <input type="range" id="cantidadColor2" min="0.15" max="1" step="0.01" />
             </label>
             <label class="control">
                 <span>Verde centro (Color 3) <output data-for="cantidadColor3"></output></span>
-                <input type="range" id="cantidadColor3" min="0.05" max="1" step="0.01" />
+                <input type="range" id="cantidadColor3" min="0" max="1" step="0.01" />
             </label>
         </section>
 
@@ -91,7 +92,7 @@
             <h2>Estambres (Filamentos)</h2>
             <label class="control">
                 <span>Cantidad <output data-for="cantidadFilamentos"></output></span>
-                <input type="range" id="cantidadFilamentos" min="0.1" max="1.5" step="0.05" />
+                <input type="range" id="cantidadFilamentos" min="0.3" max="1.6" step="0.1" />
             </label>
             <label class="control">
                 <span>Largo <output data-for="largoFilamento"></output></span>
@@ -99,7 +100,7 @@
             </label>
             <label class="control">
                 <span>Apertura <output data-for="aperturaFilamento"></output></span>
-                <input type="range" id="aperturaFilamento" min="0" max="2" step="0.01" />
+                <input type="range" id="aperturaFilamento" min="0.12" max="1.6" step="0.01" />
             </label>
             <div class="color-grid">
                 <label class="color-control">

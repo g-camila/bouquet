@@ -35,6 +35,21 @@ const FLOAT_KEYS = [
     "aperturaFilamento",
 ];
 
+// Rangos seguros para el randomizador (garantizan flores equilibradas)
+const RANDOM_RANGES = {
+    velocidad: [0.1, 0.65, 0.01],
+    cantidadPetalos: [0.4, 1.2, 0.1],
+    largoPetalo: [0.45, 1.0, 0.01],
+    anchoPetalo: [0.3, 0.95, 0.01],
+    surcos: [0.25, 0.95, 0.01],
+    cantidadColor1: [0.25, 0.95, 0.01],
+    cantidadColor2: [0.25, 0.95, 0.01],
+    cantidadColor3: [0.1, 0.85, 0.01],
+    cantidadFilamentos: [0.4, 1.4, 0.1],
+    largoFilamento: [0.15, 0.75, 0.01],
+    aperturaFilamento: [0.2, 1.15, 0.01],
+};
+
 const COLOR_KEYS = [
     "colorBase",
     "colorPunta",
@@ -47,6 +62,53 @@ const COLOR_KEYS = [
 ];
 
 const state = structuredClone(DEFAULTS);
+
+function randRange(min, max, step = 0.01) {
+    const steps = Math.floor((max - min) / step + 1e-6);
+    const pick = Math.floor(Math.random() * (steps + 1));
+    return Number((min + pick * step).toFixed(2));
+}
+
+function hslToHex(h, s, l) {
+    const hue = ((h % 360) + 360) % 360;
+    const sat = s / 100;
+    const lig = l / 100;
+    const a = sat * Math.min(lig, 1 - lig);
+    const f = (n) => {
+        const k = (n + hue / 30) % 12;
+        const color = lig - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * color)
+            .toString(16)
+            .padStart(2, "0");
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+function randomizeFlower() {
+    for (const [key, [min, max, step]] of Object.entries(RANDOM_RANGES)) {
+        state[key] = randRange(min, max, step);
+    }
+
+    // Evita que estambres muy largos sobresalgan demasiado si el petalo es corto
+    const maxFil = Math.min(0.85, state.largoPetalo * 0.9);
+    state.largoFilamento = Math.min(state.largoFilamento, Number(maxFil.toFixed(2)));
+
+    // Paleta armonica por tono principal de la flor
+    const mainHue = Math.random() * 360;
+    const baseHue = mainHue + (Math.random() * 44 - 22);
+    const bgHue = mainHue + 150 + (Math.random() * 60 - 30);
+
+    state.colorPunta = hslToHex(mainHue, randRange(65, 95, 1), randRange(46, 66, 1));
+    state.colorBase = hslToHex(baseHue, randRange(35, 78, 1), randRange(76, 94, 1));
+    state.colorTallo = hslToHex(randRange(75, 132, 1), randRange(42, 74, 1), randRange(36, 56, 1));
+    state.colorFilamento = hslToHex(baseHue + 15, randRange(25, 65, 1), randRange(80, 95, 1));
+    state.colorAntera = hslToHex(randRange(24, 54, 1), randRange(78, 98, 1), randRange(46, 62, 1));
+    state.colorBrillo = hslToHex(mainHue, randRange(15, 50, 1), randRange(88, 99, 1));
+    state.colorFondo1 = hslToHex(bgHue, randRange(28, 52, 1), randRange(10, 20, 1));
+    state.colorFondo2 = hslToHex(bgHue + 12, randRange(30, 55, 1), randRange(4, 9, 1));
+
+    syncInputsFromState();
+}
 
 function hexToRgb(hex) {
     const clean = hex.replace("#", "");
@@ -92,12 +154,19 @@ function createProgram(gl, vertSrc, fragSrc) {
     return program;
 }
 
+function formatOutput(key, value) {
+    if (key === "cantidadPetalos" || key === "cantidadFilamentos") {
+        return String(Math.round(value * 10));
+    }
+    return Number(value).toFixed(2);
+}
+
 function syncInputsFromState() {
     for (const key of FLOAT_KEYS) {
         const input = document.getElementById(key);
         const output = document.querySelector(`output[data-for="${key}"]`);
         if (input) input.value = state[key];
-        if (output) output.textContent = Number(state[key]).toFixed(2);
+        if (output) output.textContent = formatOutput(key, state[key]);
     }
     for (const key of COLOR_KEYS) {
         const input = document.getElementById(key);
@@ -113,7 +182,7 @@ function bindUI(canvas) {
         const output = document.querySelector(`output[data-for="${key}"]`);
         input.addEventListener("input", () => {
             state[key] = parseFloat(input.value);
-            if (output) output.textContent = state[key].toFixed(2);
+            if (output) output.textContent = formatOutput(key, state[key]);
         });
     }
 
@@ -128,6 +197,8 @@ function bindUI(canvas) {
     document.getElementById("toggle-panel").addEventListener("click", () => {
         panel.classList.toggle("collapsed");
     });
+
+    document.getElementById("randomize").addEventListener("click", randomizeFlower);
 
     document.getElementById("reset-view").addEventListener("click", () => {
         state.orientacion = [...DEFAULTS.orientacion];
